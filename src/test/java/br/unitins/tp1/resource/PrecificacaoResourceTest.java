@@ -1,9 +1,12 @@
 package br.unitins.tp1.resource;
 
+import java.net.URI;
 import br.unitins.tp1.dto.PrecificacaoDTO;
 import br.unitins.tp1.model.Precificacao;
 import br.unitins.tp1.service.PrecificacaoService;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriBuilder;
+import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,6 +26,12 @@ class PrecificacaoResourceTest {
     @Mock
     PrecificacaoService service;
 
+    @Mock
+    UriInfo uriInfo;
+
+    @Mock
+    UriBuilder uriBuilder;
+
     @InjectMocks
     PrecificacaoResource resource;
 
@@ -30,11 +39,17 @@ class PrecificacaoResourceTest {
     void createRetornaCreatedComPrecificacaoCriada() {
         PrecificacaoDTO dto = org.mockito.Mockito.mock(PrecificacaoDTO.class);
         Precificacao precificacao = new Precificacao();
+        precificacao.setId(5L);
+        URI location = URI.create("http://localhost/precificacoes/5");
         when(service.create(dto)).thenReturn(precificacao);
+        when(uriInfo.getAbsolutePathBuilder()).thenReturn(uriBuilder);
+        when(uriBuilder.path("5")).thenReturn(uriBuilder);
+        when(uriBuilder.build()).thenReturn(location);
 
         Response response = resource.create(dto);
 
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
+        assertEquals(location, response.getLocation());
         assertSame(precificacao, response.getEntity());
         verify(service).create(dto);
     }

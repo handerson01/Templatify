@@ -32,6 +32,10 @@ public class WebApplicationExceptionMapper extends AbstractProblemDetailsMapper
             type = "urn:templatify:problem:not-implemented";
             title = "Operação não implementada";
             detail = "Esta operação ainda não está disponível.";
+        } else if (status == Response.Status.REQUEST_ENTITY_TOO_LARGE.getStatusCode()) {
+            type = "urn:templatify:problem:payload-too-large";
+            title = "Arquivo muito grande";
+            detail = "O conteúdo enviado excede o limite configurado para esta API.";
         } else if (status >= 500) {
             type = "urn:templatify:problem:internal-error";
             title = "Erro interno";

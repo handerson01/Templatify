@@ -1,5 +1,7 @@
 package br.unitins.tp1.resource;
 
+import br.unitins.tp1.dto.PaginaResponseDTO;
+import br.unitins.tp1.dto.PaginacaoQueryDTO;
 import br.unitins.tp1.dto.TemplateNuvemDTO;
 import br.unitins.tp1.dto.TemplateNuvemResponseDTO;
 import br.unitins.tp1.service.TemplateNuvemService;
@@ -58,19 +60,22 @@ class TemplateNuvemResourceUnitTest {
         TemplateNuvemDTO dto = org.mockito.Mockito.mock(TemplateNuvemDTO.class);
         TemplateNuvemResponseDTO template = template();
         List<TemplateNuvemResponseDTO> templates = List.of(template);
-        when(service.findAll()).thenReturn(templates);
+        PaginaResponseDTO<TemplateNuvemResponseDTO> pagina =
+                PaginaResponseDTO.de(templates, 0, 20, templates.size());
+        when(service.findAllPaginado(0, 20)).thenReturn(pagina);
         when(service.findById(41L)).thenReturn(template);
-        when(service.findByNome("Cloud")).thenReturn(templates);
+        when(service.findByNomePaginado("Cloud", 0, 20)).thenReturn(pagina);
         when(service.update(41L, dto)).thenReturn(template);
+        PaginacaoQueryDTO paginacao = new PaginacaoQueryDTO();
 
-        assertSame(templates, resource.findAll());
+        assertSame(pagina, resource.findAll(paginacao));
         assertSame(template, resource.findById(41L));
-        assertSame(templates, resource.findByNome("Cloud"));
+        assertSame(pagina, resource.findByNome("Cloud", paginacao));
         assertSame(template, resource.update(41L, dto));
 
-        verify(service).findAll();
+        verify(service).findAllPaginado(0, 20);
         verify(service).findById(41L);
-        verify(service).findByNome("Cloud");
+        verify(service).findByNomePaginado("Cloud", 0, 20);
         verify(service).update(41L, dto);
     }
 

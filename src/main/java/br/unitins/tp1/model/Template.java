@@ -18,6 +18,7 @@ import java.util.Objects;
 public abstract class Template extends DefaultEntity {
 
     private String nome;
+    @Column(length = 1000)
     private String descricao;
     @NotNull
     @Column(nullable = false)

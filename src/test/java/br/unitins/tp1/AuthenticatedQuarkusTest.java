@@ -43,6 +43,19 @@ public abstract class AuthenticatedQuarkusTest {
                 .sign();
     }
 
+    protected String tokenParaCliente(Long usuarioId) {
+        Instant now = Instant.now();
+        return Jwt.issuer("templatify.unitins.br")
+                .subject(usuarioId.toString())
+                .upn("test-cliente")
+                .groups("CLIENTE")
+                .claim("userId", usuarioId)
+                .claim("aud", "templatify-api")
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(3600))
+                .sign();
+    }
+
     protected void usarToken(String token) {
         RestAssured.requestSpecification = null;
         RestAssured.requestSpecification = new RequestSpecBuilder()

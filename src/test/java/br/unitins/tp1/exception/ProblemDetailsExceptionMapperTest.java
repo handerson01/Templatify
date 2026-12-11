@@ -129,6 +129,21 @@ class ProblemDetailsExceptionMapperTest extends AuthenticatedQuarkusTest {
     }
 
     @Test
+    void requestEntityTooLargeUsesDedicatedProblemDetails() {
+        WebApplicationExceptionMapper mapper = new WebApplicationExceptionMapper();
+        mapper.uriInfo = uriInfo("/templates-arquivo");
+
+        Response response = mapper.toResponse(new WebApplicationException(
+                "Detalhe interno", Response.Status.REQUEST_ENTITY_TOO_LARGE));
+
+        assertProblem(response, 413, "urn:templatify:problem:payload-too-large",
+                "/templates-arquivo");
+        assertEquals("Arquivo muito grande", problem(response).title());
+        assertEquals("O conteúdo enviado excede o limite configurado para esta API.",
+                problem(response).detail());
+    }
+
+    @Test
     void pendingCreatorLoginUsesDedicatedProblemDetails() {
         ContaPendenteExceptionMapper mapper = new ContaPendenteExceptionMapper();
         mapper.uriInfo = uriInfo("/auth/login");

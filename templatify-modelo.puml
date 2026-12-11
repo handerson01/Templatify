@@ -1,0 +1,204 @@
+@startuml
+title Templatify - Diagrama de Classes do Modelo Atual
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "Autenticacao e contas" {
+    class DefaultEntity <<MappedSuperclass>> {
+        - id: Long
+    }
+
+    class Usuario {
+        - login: String
+        - nome: String
+        - email: String
+        - telefone: String
+        - cpf: String
+        - senha: String
+        - perfis: Set<Perfil>
+        - status: StatusConta
+    }
+
+    class Criador {
+        - nome: String
+    }
+
+    class TokenRecuperacaoSenha {
+        - tokenHash: String
+        - criadoEm: LocalDateTime
+        - expiraEm: LocalDateTime
+        - usadoEm: LocalDateTime
+    }
+
+    enum Perfil {
+        ADM
+        CRIADOR
+        CLIENTE
+    }
+
+    enum StatusConta {
+        ATIVA
+        PENDENTE
+    }
+}
+
+package "Catalogo de templates" {
+    class Categoria {
+        - nome: String
+        - descricao: String
+        - ativa: Boolean
+    }
+
+    class Formato {
+        - nome: String
+        - extensao: String
+    }
+
+    class Precificacao {
+        - valorBase: BigDecimal
+        - moeda: String
+        - percentualDesconto: BigDecimal
+        - inicioPromocao: LocalDateTime
+        - fimPromocao: LocalDateTime
+    }
+
+    abstract class Template {
+        - nome: String
+        - descricao: String
+        - ativo: Boolean
+    }
+
+    class TemplateArquivo {
+        - arquivoUrl: String
+        - tamanhoBytes: Long
+        - checksum: String
+    }
+
+    class TemplateNuvem {
+        - urlAcesso: String
+        - plataforma: String
+        - requerContaPaga: Boolean
+    }
+
+    class Imagem {
+        - url: String
+        - descricao: String
+    }
+}
+
+package "Enderecos" {
+    class Estado {
+        - codigoIbge: Long
+        - nome: String
+        - sigla: String
+    }
+
+    class Municipio {
+        - codigoIbge: Long
+        - nome: String
+    }
+
+    class Endereco {
+        - logradouro: String
+        - numero: String
+        - complemento: String
+        - bairro: String
+        - cep: String
+    }
+}
+
+package "Compras" {
+    class Compra {
+        - dataCompra: LocalDateTime
+        - status: StatusCompra
+        - valorTotal: BigDecimal
+        - moeda: String
+    }
+
+    class ItemCompra {
+        - nomeTemplate: String
+        - valorUnitario: BigDecimal
+    }
+
+    enum StatusCompra {
+        CONFIRMADA
+    }
+}
+
+package "Lista de desejos" {
+    class ItemListaDesejo {
+        - adicionadoEm: LocalDateTime
+    }
+}
+
+DefaultEntity <|-- Usuario
+DefaultEntity <|-- Criador
+DefaultEntity <|-- TokenRecuperacaoSenha
+DefaultEntity <|-- Categoria
+DefaultEntity <|-- Formato
+DefaultEntity <|-- Precificacao
+DefaultEntity <|-- Template
+DefaultEntity <|-- Imagem
+DefaultEntity <|-- Estado
+DefaultEntity <|-- Municipio
+DefaultEntity <|-- Endereco
+DefaultEntity <|-- Compra
+DefaultEntity <|-- ItemCompra
+DefaultEntity <|-- ItemListaDesejo
+
+Template <|-- TemplateArquivo
+Template <|-- TemplateNuvem
+
+Usuario ..> Perfil : perfis\n(ElementCollection)
+Usuario ..> StatusConta : status
+Usuario "0..1" -- "0..1" Criador : criador vinculado
+Usuario "1" -- "0..*" TokenRecuperacaoSenha : tokens de recuperação
+Categoria "1" -- "0..*" Template : categoria
+Criador "1" -- "0..*" Template : autor
+Formato "1" -- "0..*" Template : formato
+Precificacao "1" -- "0..*" Template : precificacao
+Template "1" *-- "0..*" Imagem : imagens
+
+Usuario "1" -- "0..*" Endereco : enderecos
+Estado "1" -- "0..*" Municipio : municipios
+Municipio "1" -- "0..*" Endereco : municipio
+
+Usuario "1" -- "0..*" Compra : compras
+Compra "1" *-- "1..*" ItemCompra : itens
+Template "1" -- "0..*" ItemCompra : template comprado
+Compra ..> StatusCompra : status
+
+Usuario "1" -- "0..*" ItemListaDesejo : itens desejados
+Template "1" -- "0..*" ItemListaDesejo : template desejado
+
+note right of Usuario
+  CLIENTE e CRIADOR sao perfis,
+  nao subclasses de Usuario.
+  Uma conta pode ter mais de um perfil.
+end note
+
+note bottom of TokenRecuperacaoSenha
+  Armazena somente o hash do token.
+  Tokens expiram e sao de uso unico.
+end note
+
+note bottom of Compra
+  O pagamento e simulado.
+  A compra fica CONFIRMADA na criacao.
+  ItemCompra preserva nome e preco praticado.
+end note
+
+note bottom of Template
+  Heranca JPA usa estrategia JOINED.
+  Templates comprados nao podem ser excluidos.
+end note
+
+note bottom of ItemListaDesejo
+  Um template aparece no maximo uma vez
+  por usuario. Apenas CLIENTE gerencia a lista.
+end note
+
+@enduml

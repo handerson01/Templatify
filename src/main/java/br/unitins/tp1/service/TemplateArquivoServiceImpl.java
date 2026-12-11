@@ -1,6 +1,7 @@
 package br.unitins.tp1.service;
 
 import java.util.List;
+import br.unitins.tp1.dto.PaginaResponseDTO;
 import br.unitins.tp1.dto.TemplateArquivoDTO;
 import br.unitins.tp1.dto.TemplateArquivoResponseDTO;
 import br.unitins.tp1.model.Categoria;
@@ -11,6 +12,8 @@ import br.unitins.tp1.model.TemplateArquivo;
 import br.unitins.tp1.repository.CategoriaRepository;
 import br.unitins.tp1.repository.CriadorRepository;
 import br.unitins.tp1.repository.FormatoRepository;
+import br.unitins.tp1.repository.ItemCompraRepository;
+import br.unitins.tp1.repository.ListaDesejoRepository;
 import br.unitins.tp1.repository.PrecificacaoRepository;
 import br.unitins.tp1.repository.TemplateArquivoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -18,6 +21,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 public class TemplateArquivoServiceImpl implements TemplateArquivoService {
@@ -38,7 +43,16 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
     PrecificacaoRepository precificacaoRepository;
 
     @Inject
+    ItemCompraRepository itemCompraRepository;
+
+    @Inject
+    ListaDesejoRepository listaDesejoRepository;
+
+    @Inject
     TemplateAccessService accessService;
+
+    @Inject
+    TemplateArquivoLimiteService arquivoLimiteService;
 
     @Override
     @Transactional
@@ -59,6 +73,9 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
         }
 
         accessService.verificarAcesso(entity);
+        if (dto.ativo() == null) {
+            throw new BadRequestException("O campo ativo deve ser informado ao substituir um modelo de arquivo.");
+        }
         mapDtoToEntity(dto, entity);
         return TemplateArquivoResponseDTO.fromEntity(entity);
     }
@@ -69,6 +86,12 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
         TemplateArquivo entity = repository.findById(id);
         if (entity == null) throw new NotFoundException("Template não encontrado.");
         accessService.verificarAcesso(entity);
+        if (itemCompraRepository.existsByTemplate(id)) {
+            throw new WebApplicationException(
+                    "Não é possível excluir um template que já foi comprado.",
+                    Response.Status.CONFLICT);
+        }
+        listaDesejoRepository.deleteByTemplate(id);
         repository.delete(entity);
     }
 
@@ -98,6 +121,27 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
                 .toList();
     }
 
+    @Override
+    public PaginaResponseDTO<TemplateArquivoResponseDTO> findAllPaginado(
+            int pagina, int tamanho) {
+        return repository.findAllPaginado(
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(TemplateArquivoResponseDTO::fromEntity);
+    }
+
+    @Override
+    public PaginaResponseDTO<TemplateArquivoResponseDTO> findByNomePaginado(
+            String nome, int pagina, int tamanho) {
+        return repository.findByNomePaginado(
+                        nome,
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(TemplateArquivoResponseDTO::fromEntity);
+    }
+
     private List<TemplateArquivo> listarVisiveis() {
         if (accessService.ehAdmin()) return repository.listAll();
         return repository.findAllByAutor(accessService.criadorId());
@@ -109,6 +153,8 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
     }
 
     private void mapDtoToEntity(TemplateArquivoDTO dto, TemplateArquivo entity) {
+        arquivoLimiteService.validar(dto.tamanhoBytes());
+
         Categoria categoria = categoriaRepository.findById(dto.idCategoria());
         if (categoria == null) {
             throw new NotFoundException("Categoria informada não existe.");

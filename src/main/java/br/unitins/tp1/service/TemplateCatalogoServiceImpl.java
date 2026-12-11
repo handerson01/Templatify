@@ -2,6 +2,7 @@ package br.unitins.tp1.service;
 
 import java.util.List;
 
+import br.unitins.tp1.dto.PaginaResponseDTO;
 import br.unitins.tp1.dto.TemplateBuscaDTO;
 import br.unitins.tp1.dto.TemplateDetalheDTO;
 import br.unitins.tp1.model.Template;
@@ -23,6 +24,14 @@ public class TemplateCatalogoServiceImpl implements TemplateCatalogoService {
         return repository.findAtivos(nome).stream()
                 .map(TemplateBuscaDTO::fromEntity)
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public PaginaResponseDTO<TemplateBuscaDTO> buscarPaginado(
+            String nome, int pagina, int tamanho) {
+        return repository.findAtivosPaginado(nome, pagina, tamanho)
+                .mapear(TemplateBuscaDTO::fromEntity);
     }
 
     @Override

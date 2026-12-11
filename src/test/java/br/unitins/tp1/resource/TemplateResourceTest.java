@@ -1,5 +1,7 @@
 package br.unitins.tp1.resource;
 
+import br.unitins.tp1.dto.PaginaResponseDTO;
+import br.unitins.tp1.dto.PaginacaoQueryDTO;
 import br.unitins.tp1.dto.TemplateResponseDTO;
 import br.unitins.tp1.service.TemplateAccessService;
 import br.unitins.tp1.service.TemplateService;
@@ -34,35 +36,37 @@ class TemplateResourceTest {
                 6L, "Template", "Descrição", true, 1L, 2L, 3L, 4L);
         List<TemplateResponseDTO> templates = List.of(template);
         BigDecimal preco = new BigDecimal("19.90");
-        when(service.findAll()).thenReturn(templates);
+        PaginaResponseDTO<TemplateResponseDTO> pagina =
+                PaginaResponseDTO.de(templates, 0, 20, templates.size());
+        when(service.findAllPaginado(0, 20)).thenReturn(pagina);
         when(service.findById(6L)).thenReturn(template);
-        when(service.findByNome("nome")).thenReturn(templates);
-        when(service.findByDescricao("descricao")).thenReturn(templates);
-        when(service.findByCategoria("categoria")).thenReturn(templates);
-        when(service.findByFormato("formato")).thenReturn(templates);
-        when(service.findByAutor("autor")).thenReturn(templates);
-        when(service.findByPreco(preco)).thenReturn(templates);
-        when(service.findByImagemUrl("imagem")).thenReturn(templates);
-        when(accessService.somenteDtosDoCriador(templates)).thenReturn(templates);
+        when(service.findByNomePaginado("nome", 0, 20)).thenReturn(pagina);
+        when(service.findByDescricaoPaginado("descricao", 0, 20)).thenReturn(pagina);
+        when(service.findByCategoriaPaginado("categoria", 0, 20)).thenReturn(pagina);
+        when(service.findByFormatoPaginado("formato", 0, 20)).thenReturn(pagina);
+        when(service.findByAutorPaginado("autor", 0, 20)).thenReturn(pagina);
+        when(service.findByPrecoPaginado(preco, 0, 20)).thenReturn(pagina);
+        when(service.findByImagemUrlPaginado("imagem", 0, 20)).thenReturn(pagina);
+        PaginacaoQueryDTO paginacao = new PaginacaoQueryDTO();
 
-        assertSame(templates, resource.listar());
+        assertSame(pagina, resource.listar(paginacao));
         assertSame(template, resource.buscarPorId(6L));
-        assertSame(templates, resource.buscarPornome("nome"));
-        assertSame(templates, resource.buscarPorDescricao("descricao"));
-        assertSame(templates, resource.buscarPorCategoria("categoria"));
-        assertSame(templates, resource.buscarPorFormato("formato"));
-        assertSame(templates, resource.buscarPorAutor("autor"));
-        assertSame(templates, resource.buscarPorPreco(preco));
-        assertSame(templates, resource.buscarPorImagemUrl("imagem"));
+        assertSame(pagina, resource.buscarPornome("nome", paginacao));
+        assertSame(pagina, resource.buscarPorDescricao("descricao", paginacao));
+        assertSame(pagina, resource.buscarPorCategoria("categoria", paginacao));
+        assertSame(pagina, resource.buscarPorFormato("formato", paginacao));
+        assertSame(pagina, resource.buscarPorAutor("autor", paginacao));
+        assertSame(pagina, resource.buscarPorPreco(preco, paginacao));
+        assertSame(pagina, resource.buscarPorImagemUrl("imagem", paginacao));
 
-        verify(service).findAll();
+        verify(service).findAllPaginado(0, 20);
         verify(service).findById(6L);
-        verify(service).findByNome("nome");
-        verify(service).findByDescricao("descricao");
-        verify(service).findByCategoria("categoria");
-        verify(service).findByFormato("formato");
-        verify(service).findByAutor("autor");
-        verify(service).findByPreco(preco);
-        verify(service).findByImagemUrl("imagem");
+        verify(service).findByNomePaginado("nome", 0, 20);
+        verify(service).findByDescricaoPaginado("descricao", 0, 20);
+        verify(service).findByCategoriaPaginado("categoria", 0, 20);
+        verify(service).findByFormatoPaginado("formato", 0, 20);
+        verify(service).findByAutorPaginado("autor", 0, 20);
+        verify(service).findByPrecoPaginado(preco, 0, 20);
+        verify(service).findByImagemUrlPaginado("imagem", 0, 20);
     }
 }

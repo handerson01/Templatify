@@ -2,8 +2,12 @@ package br.unitins.tp1.resource;
 
 import br.unitins.tp1.dto.ImagemDTO;
 import br.unitins.tp1.dto.ImagemResponseDTO;
+import br.unitins.tp1.dto.PaginaResponseDTO;
+import br.unitins.tp1.dto.PaginacaoQueryDTO;
 import br.unitins.tp1.service.ImagemService;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriBuilder;
+import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.net.URI;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -23,6 +28,12 @@ class ImagemResourceTest {
     @Mock
     ImagemService service;
 
+    @Mock
+    UriInfo uriInfo;
+
+    @Mock
+    UriBuilder uriBuilder;
+
     @InjectMocks
     ImagemResource resource;
 
@@ -31,11 +42,16 @@ class ImagemResourceTest {
         ImagemDTO dto = new ImagemDTO("https://example.com/image.png", "Capa", 12L);
         ImagemResponseDTO imagem = new ImagemResponseDTO(
                 5L, "https://example.com/image.png", "Capa", 12L);
+        URI location = URI.create("http://localhost/imagens/5");
         when(service.create(dto)).thenReturn(imagem);
+        when(uriInfo.getAbsolutePathBuilder()).thenReturn(uriBuilder);
+        when(uriBuilder.path("5")).thenReturn(uriBuilder);
+        when(uriBuilder.build()).thenReturn(location);
 
         Response response = resource.create(dto);
 
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
+        assertEquals(location, response.getLocation());
         assertSame(imagem, response.getEntity());
         verify(service).create(dto);
     }
@@ -46,19 +62,22 @@ class ImagemResourceTest {
         ImagemResponseDTO imagem = new ImagemResponseDTO(
                 5L, "https://example.com/image.png", "Capa", 12L);
         List<ImagemResponseDTO> imagens = List.of(imagem);
-        when(service.findAll()).thenReturn(imagens);
+        PaginaResponseDTO<ImagemResponseDTO> pagina =
+                PaginaResponseDTO.de(imagens, 0, 20, imagens.size());
+        when(service.findAllPaginado(0, 20)).thenReturn(pagina);
         when(service.findById(5L)).thenReturn(imagem);
-        when(service.findByTemplate(12L)).thenReturn(imagens);
+        when(service.findByTemplatePaginado(12L, 0, 20)).thenReturn(pagina);
         when(service.update(5L, dto)).thenReturn(imagem);
+        PaginacaoQueryDTO paginacao = new PaginacaoQueryDTO();
 
-        assertSame(imagens, resource.findAll());
+        assertSame(pagina, resource.findAll(paginacao));
         assertSame(imagem, resource.findById(5L));
-        assertSame(imagens, resource.findByTemplate(12L));
+        assertSame(pagina, resource.findByTemplate(12L, paginacao));
         assertSame(imagem, resource.update(5L, dto));
 
-        verify(service).findAll();
+        verify(service).findAllPaginado(0, 20);
         verify(service).findById(5L);
-        verify(service).findByTemplate(12L);
+        verify(service).findByTemplatePaginado(12L, 0, 20);
         verify(service).update(5L, dto);
     }
 

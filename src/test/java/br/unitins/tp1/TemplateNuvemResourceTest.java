@@ -52,13 +52,13 @@ class TemplateNuvemResourceTest extends AuthenticatedQuarkusTest {
                 .when().get("/templates-nuvem")
                 .then()
                 .statusCode(200)
-                .body("id", hasItem(createdTemplateId.intValue()));
+                .body("conteudo.id", hasItem(createdTemplateId.intValue()));
 
         given()
                 .when().get("/templates-nuvem/search/nome/" + name)
                 .then()
                 .statusCode(200)
-                .body("id", hasItem(createdTemplateId.intValue()));
+                .body("conteudo.id", hasItem(createdTemplateId.intValue()));
 
         given()
                 .when().get(location)

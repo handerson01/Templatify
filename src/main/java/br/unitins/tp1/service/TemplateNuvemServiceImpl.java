@@ -2,6 +2,7 @@ package br.unitins.tp1.service;
 
 import java.util.List;
 
+import br.unitins.tp1.dto.PaginaResponseDTO;
 import br.unitins.tp1.dto.TemplateNuvemDTO;
 import br.unitins.tp1.dto.TemplateNuvemResponseDTO;
 import br.unitins.tp1.model.Categoria;
@@ -12,6 +13,8 @@ import br.unitins.tp1.model.TemplateNuvem;
 import br.unitins.tp1.repository.CategoriaRepository;
 import br.unitins.tp1.repository.CriadorRepository;
 import br.unitins.tp1.repository.FormatoRepository;
+import br.unitins.tp1.repository.ItemCompraRepository;
+import br.unitins.tp1.repository.ListaDesejoRepository;
 import br.unitins.tp1.repository.PrecificacaoRepository;
 import br.unitins.tp1.repository.TemplateNuvemRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -19,6 +22,8 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 public class TemplateNuvemServiceImpl implements TemplateNuvemService {
@@ -28,6 +33,8 @@ public class TemplateNuvemServiceImpl implements TemplateNuvemService {
     @Inject CriadorRepository criadorRepository;
     @Inject FormatoRepository formatoRepository;
     @Inject PrecificacaoRepository precificacaoRepository;
+    @Inject ItemCompraRepository itemCompraRepository;
+    @Inject ListaDesejoRepository listaDesejoRepository;
     @Inject TemplateAccessService accessService;
 
     @Override
@@ -44,6 +51,9 @@ public class TemplateNuvemServiceImpl implements TemplateNuvemService {
     public TemplateNuvemResponseDTO update(Long id, TemplateNuvemDTO dto) {
         TemplateNuvem entity = findEntity(id);
         accessService.verificarAcesso(entity);
+        if (dto.ativo() == null) {
+            throw new BadRequestException("O campo ativo deve ser informado ao substituir um modelo na nuvem.");
+        }
         map(dto, entity);
         return TemplateNuvemResponseDTO.fromEntity(entity);
     }
@@ -53,6 +63,12 @@ public class TemplateNuvemServiceImpl implements TemplateNuvemService {
     public void delete(Long id) {
         TemplateNuvem entity = findEntity(id);
         accessService.verificarAcesso(entity);
+        if (itemCompraRepository.existsByTemplate(id)) {
+            throw new WebApplicationException(
+                    "Não é possível excluir um template que já foi comprado.",
+                    Response.Status.CONFLICT);
+        }
+        listaDesejoRepository.deleteByTemplate(id);
         repository.delete(entity);
     }
 
@@ -71,6 +87,27 @@ public class TemplateNuvemServiceImpl implements TemplateNuvemService {
     @Override
     public List<TemplateNuvemResponseDTO> findByNome(String nome) {
         return buscarVisiveisPorNome(nome).stream().map(TemplateNuvemResponseDTO::fromEntity).toList();
+    }
+
+    @Override
+    public PaginaResponseDTO<TemplateNuvemResponseDTO> findAllPaginado(
+            int pagina, int tamanho) {
+        return repository.findAllPaginado(
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(TemplateNuvemResponseDTO::fromEntity);
+    }
+
+    @Override
+    public PaginaResponseDTO<TemplateNuvemResponseDTO> findByNomePaginado(
+            String nome, int pagina, int tamanho) {
+        return repository.findByNomePaginado(
+                        nome,
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(TemplateNuvemResponseDTO::fromEntity);
     }
 
     private List<TemplateNuvem> listarVisiveis() {

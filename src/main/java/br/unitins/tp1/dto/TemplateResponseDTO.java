@@ -1,7 +1,9 @@
 package br.unitins.tp1.dto;
 
 import br.unitins.tp1.model.Template;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ModeloGerenciado", description = "Dados administrativos de um modelo.")
 public record TemplateResponseDTO(
         Long id,
         String nome,

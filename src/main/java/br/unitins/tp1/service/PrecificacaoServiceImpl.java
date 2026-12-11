@@ -9,8 +9,9 @@ import br.unitins.tp1.repository.TemplateRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.Response;
 
 @ApplicationScoped
 public class PrecificacaoServiceImpl implements PrecificacaoService {
@@ -40,7 +41,9 @@ public class PrecificacaoServiceImpl implements PrecificacaoService {
     public void delete(Long id) {
         Precificacao entity = findById(id);
         if (templateRepository.count("precificacao.id", id) > 0) {
-            throw new BadRequestException("Precificação está vinculada a um ou mais templates.");
+            throw new WebApplicationException(
+                    "Precificação está vinculada a um ou mais templates.",
+                    Response.Status.CONFLICT);
         }
         repository.delete(entity);
     }

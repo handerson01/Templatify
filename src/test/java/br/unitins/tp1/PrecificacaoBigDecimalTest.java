@@ -90,6 +90,6 @@ class PrecificacaoBigDecimalTest extends AuthenticatedQuarkusTest {
                 .when().get("/templates/preco/19.90")
                 .then()
                 .statusCode(200)
-                .body("size()", greaterThan(0));
+                .body("conteudo.size()", greaterThan(0));
     }
 }

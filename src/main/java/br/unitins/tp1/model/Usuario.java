@@ -26,6 +26,18 @@ public class Usuario extends DefaultEntity {
     @Column(nullable = false, unique = true, length = 100)
     private String login;
 
+    @Column(length = 120)
+    private String nome;
+
+    @Column(length = 150)
+    private String email;
+
+    @Column(length = 20)
+    private String telefone;
+
+    @Column(length = 11)
+    private String cpf;
+
     @Column(nullable = false)
     private String senha;
 
@@ -51,6 +63,38 @@ public class Usuario extends DefaultEntity {
 
     public void setLogin(String login) {
         this.login = login;
+    }
+
+    public String getNome() {
+        return nome;
+    }
+
+    public void setNome(String nome) {
+        this.nome = nome;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getTelefone() {
+        return telefone;
+    }
+
+    public void setTelefone(String telefone) {
+        this.telefone = telefone;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public void setCpf(String cpf) {
+        this.cpf = cpf;
     }
 
     public String getSenha() {

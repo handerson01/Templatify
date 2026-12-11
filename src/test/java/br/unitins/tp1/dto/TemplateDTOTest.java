@@ -45,6 +45,7 @@ class TemplateDTOTest {
         assertEquals("Canva", dto.plataforma());
         assertEquals(Boolean.TRUE, dto.requerContaPaga());
         assertEquals("https://example.com/image.png", dto.imagens().get(0).url());
+        assertNull(dto.tamanhoMb());
     }
 
     @Test
@@ -56,12 +57,15 @@ class TemplateDTOTest {
         template.setAutor(autor());
         template.setFormato(formato());
         template.setPrecificacao(precificacao());
-        template.setTamanhoBytes(2048L);
+        template.setTamanhoBytes(1_024_000L);
 
         TemplateDetalheDTO dto = TemplateDetalheDTO.fromEntity(template);
+        TemplateArquivoResponseDTO arquivoDto = TemplateArquivoResponseDTO.fromEntity(template);
 
         assertEquals("ARQUIVO", dto.tipo());
-        assertEquals(2048L, dto.tamanhoBytes());
+        assertEquals(1_024_000L, dto.tamanhoBytes());
+        assertEquals(new BigDecimal("1.02"), dto.tamanhoMb());
+        assertEquals(new BigDecimal("1.02"), arquivoDto.tamanhoMb());
         assertNull(dto.plataforma());
         assertNull(dto.requerContaPaga());
     }

@@ -10,6 +10,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import br.unitins.tp1.dto.TemplateBuscaDTO;
 import br.unitins.tp1.dto.TemplateDetalheDTO;
+import br.unitins.tp1.dto.PaginaResponseDTO;
+import br.unitins.tp1.dto.PaginacaoQueryDTO;
 import br.unitins.tp1.service.TemplateCatalogoService;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -28,18 +30,20 @@ class TemplateCatalogoResourceTest {
     @Test
     void buscaEncaminhaNomeAoService() {
         List<TemplateBuscaDTO> templates = List.of();
-        when(service.buscar("template")).thenReturn(templates);
+        PaginaResponseDTO<TemplateBuscaDTO> pagina =
+                PaginaResponseDTO.de(templates, 0, 20, 0);
+        when(service.buscarPaginado("template", 0, 20)).thenReturn(pagina);
 
-        assertSame(templates, resource.buscar("template"));
+        assertSame(pagina, resource.buscar("template", new PaginacaoQueryDTO()));
 
-        verify(service).buscar("template");
+        verify(service).buscarPaginado("template", 0, 20);
     }
 
     @Test
     void buscaPorIdEncaminhaAoService() {
         TemplateDetalheDTO template = new TemplateDetalheDTO(
                 41L, "NUVEM", "Template cloud", "Descrição", "Categoria", "Autor", "Formato",
-                null, "BRL", null, null, null, List.of(), "Canva", true, null);
+                null, "BRL", null, null, null, List.of(), "Canva", true, null, null);
         when(service.buscarPorId(41L)).thenReturn(template);
 
         assertSame(template, resource.buscarPorId(41L));

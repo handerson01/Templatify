@@ -2,10 +2,16 @@ package br.unitins.tp1.service;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 
+import br.unitins.tp1.dto.AtualizarPerfilDTO;
 import br.unitins.tp1.dto.CadastroClienteDTO;
+import br.unitins.tp1.dto.CadastroClienteCompletoDTO;
+import br.unitins.tp1.dto.CriarAdministradorDTO;
 import br.unitins.tp1.dto.CriarUsuarioDTO;
+import br.unitins.tp1.dto.PaginaResponseDTO;
 import br.unitins.tp1.dto.SolicitarContaCriadorDTO;
+import br.unitins.tp1.exception.CriacaoAdministradorPorRotaGenericaException;
 import br.unitins.tp1.exception.ContaPendenteException;
 import br.unitins.tp1.model.Criador;
 import br.unitins.tp1.model.Perfil;
@@ -50,12 +56,60 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario atualizarPerfil(Long usuarioId, AtualizarPerfilDTO dto) {
+        Usuario usuario = usuarioRepository.findById(usuarioId);
+        if (usuario == null || usuario.getStatus() != StatusConta.ATIVA) {
+            throw new NotFoundException("Conta não encontrada.");
+        }
+
+        String email = dto.email().trim().toLowerCase(Locale.ROOT);
+        if (usuarioRepository.emailEmUsoPorOutraConta(email, usuarioId)) {
+            throw new WebApplicationException("Esse e-mail já pertence a outra conta.", Response.Status.CONFLICT);
+        }
+        String cpf = normalizarCpf(dto.cpf());
+        if (usuarioRepository.cpfEmUsoPorOutraConta(cpf, usuarioId)) {
+            throw new WebApplicationException("Esse CPF já pertence a outra conta.", Response.Status.CONFLICT);
+        }
+
+        usuario.setNome(dto.nome().trim());
+        usuario.setEmail(email);
+        usuario.setTelefone(dto.telefone().trim());
+        usuario.setCpf(cpf);
+        return usuario;
+    }
+
+    @Transactional
     public Usuario cadastrarCliente(CadastroClienteDTO dto) {
         validarLoginDisponivel(dto.login());
 
         Usuario usuario = new Usuario();
         usuario.setLogin(dto.login());
         usuario.setSenha(Usuario.gerarHash(dto.senha()));
+        usuario.setPerfis(EnumSet.of(Perfil.CLIENTE));
+        usuario.setStatus(StatusConta.ATIVA);
+        usuarioRepository.persist(usuario);
+        return usuario;
+    }
+
+    @Transactional
+    public Usuario cadastrarClienteCompleto(CadastroClienteCompletoDTO dto) {
+        validarLoginDisponivel(dto.login().trim());
+        String email = dto.email().trim().toLowerCase(Locale.ROOT);
+        if (usuarioRepository.findByEmail(email).isPresent()) {
+            throw new WebApplicationException("Esse e-mail já pertence a outra conta.", Response.Status.CONFLICT);
+        }
+        String cpf = normalizarCpf(dto.cpf());
+        if (usuarioRepository.cpfEmUso(cpf)) {
+            throw new WebApplicationException("Esse CPF já pertence a outra conta.", Response.Status.CONFLICT);
+        }
+
+        Usuario usuario = new Usuario();
+        usuario.setLogin(dto.login().trim());
+        usuario.setSenha(Usuario.gerarHash(dto.senha()));
+        usuario.setNome(dto.nome().trim());
+        usuario.setEmail(email);
+        usuario.setTelefone(dto.telefone().trim());
+        usuario.setCpf(cpf);
         usuario.setPerfis(EnumSet.of(Perfil.CLIENTE));
         usuario.setStatus(StatusConta.ATIVA);
         usuarioRepository.persist(usuario);
@@ -84,14 +138,34 @@ public class UsuarioService {
         return usuarioRepository.findSolicitacoesCriadorPendentes();
     }
 
+    public List<Usuario> listarClientes() {
+        return usuarioRepository.findClientes();
+    }
+
+    public PaginaResponseDTO<Usuario> listarSolicitacoesCriadorPendentesPaginado(
+            int pagina, int tamanho) {
+        return usuarioRepository.findSolicitacoesCriadorPendentesPaginado(pagina, tamanho);
+    }
+
+    public PaginaResponseDTO<Usuario> listarClientesPaginado(int pagina, int tamanho) {
+        return usuarioRepository.findClientesPaginado(pagina, tamanho);
+    }
+
     @Transactional
     public Usuario aprovarSolicitacaoCriador(Long usuarioId) {
         Usuario usuario = usuarioRepository.findById(usuarioId);
         if (usuario == null) {
             throw new NotFoundException("Solicitação de criador não encontrada.");
         }
-        if (usuario.getCriador() == null || !usuario.getPerfis().contains(Perfil.CRIADOR)
-                || usuario.getStatus() != StatusConta.PENDENTE) {
+        if (usuario.getCriador() == null || !usuario.getPerfis().contains(Perfil.CRIADOR)) {
+            throw new WebApplicationException("A conta não possui uma solicitação pendente de criador.",
+                    Response.Status.CONFLICT);
+        }
+
+        if (usuario.getStatus() == StatusConta.ATIVA) {
+            return usuario;
+        }
+        if (usuario.getStatus() != StatusConta.PENDENTE) {
             throw new WebApplicationException("A conta não possui uma solicitação pendente de criador.",
                     Response.Status.CONFLICT);
         }
@@ -103,6 +177,13 @@ public class UsuarioService {
 
     @Transactional
     public Usuario criar(CriarUsuarioDTO dto) {
+        if (dto.perfis().contains(Perfil.ADM)) {
+            throw new CriacaoAdministradorPorRotaGenericaException();
+        }
+        return criarUsuario(dto);
+    }
+
+    private Usuario criarUsuario(CriarUsuarioDTO dto) {
         if (usuarioRepository.findByLogin(dto.login()).isPresent()) {
             throw new WebApplicationException("Já existe uma conta com esse login.", Response.Status.CONFLICT);
         }
@@ -138,6 +219,15 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario criarAdministrador(CriarAdministradorDTO dto) {
+        return criarUsuario(new CriarUsuarioDTO(
+                dto.login(),
+                dto.senha(),
+                EnumSet.of(Perfil.ADM),
+                null));
+    }
+
+    @Transactional
     public void criarAdminInicial(String login, String senha) {
         boolean adminExiste = usuarioRepository.findAll().stream()
                 .anyMatch(usuario -> usuario.getPerfis().contains(Perfil.ADM));
@@ -160,5 +250,9 @@ public class UsuarioService {
         if (usuarioRepository.findByLogin(login).isPresent()) {
             throw new WebApplicationException("Já existe uma conta com esse login.", Response.Status.CONFLICT);
         }
+    }
+
+    private String normalizarCpf(String cpf) {
+        return cpf.replaceAll("\\D", "");
     }
 }

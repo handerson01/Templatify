@@ -6,19 +6,18 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.is;
 
-import java.util.Set;
-import java.util.UUID;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import br.unitins.tp1.dto.CriarUsuarioDTO;
-import br.unitins.tp1.model.Perfil;
+import br.unitins.tp1.dto.CriarAdministradorDTO;
 import br.unitins.tp1.model.Usuario;
 import br.unitins.tp1.repository.CriadorRepository;
 import br.unitins.tp1.repository.UsuarioRepository;
@@ -57,8 +56,8 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
     @Test
     void loginEmiteTokenQueAutorizaPerfilDoUsuario() {
         String login = "admin-" + UUID.randomUUID();
-        Usuario usuario = usuarioService.criar(new CriarUsuarioDTO(
-                login, "senha-segura-123", Set.of(Perfil.ADM), null));
+        Usuario usuario = usuarioService.criarAdministrador(
+                new CriarAdministradorDTO(login, "senha-segura-123"));
         usuariosCriadosIds.add(usuario.getId());
 
         String token = given()
@@ -95,7 +94,7 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
         given()
                 .contentType("application/json")
                 .body("""
-                        {"login":"%s","senha":"senha-segura-123","perfis":["ADM"]}
+                        {"login":"%s","senha":"senha-segura-123","perfis":["CLIENTE"]}
                         """.formatted(login))
                 .when().post("/auth/usuarios")
                 .then()
@@ -103,6 +102,90 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
                 .contentType("application/problem+json")
                 .body("type", equalTo("urn:templatify:problem:conflict"))
                 .body("status", equalTo(409));
+    }
+
+    @Test
+    void administradorPodeCriarOutraContaAdministradora() {
+        String login = "adm-criado-" + UUID.randomUUID();
+        Number usuarioId = given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"%s","senha":"senha-segura-123"}
+                        """.formatted(login))
+                .when().post("/auth/administradores")
+                .then()
+                .statusCode(201)
+                .body("login", equalTo(login))
+                .body("perfis[0]", equalTo("ADM"))
+                .body("$", not(hasKey("senha")))
+                .body("criadorId", nullValue())
+                .extract().path("usuarioId");
+        usuariosCriadosIds.add(usuarioId.longValue());
+
+        String token = given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"%s","senha":"senha-segura-123"}
+                        """.formatted(login))
+                .when().post("/auth/login")
+                .then()
+                .statusCode(200)
+                .body("perfis[0]", equalTo("ADM"))
+                .extract().path("token");
+
+        given()
+                .header("Authorization", "Bearer " + token)
+                .when().get("/clientes")
+                .then().statusCode(200);
+
+        usarToken(tokenParaCliente(987654L));
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"adm-nao-autorizado","senha":"senha-segura-123"}
+                        """)
+                .when().post("/auth/administradores")
+                .then().statusCode(403);
+    }
+
+    @Test
+    void rotaGenericaRejeitaAdmMasCriaClienteEValidaCriadorId() {
+        String login = "cliente-admin-" + UUID.randomUUID();
+        Number usuarioId = given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"%s","senha":"senha-segura-123","perfis":["CLIENTE"]}
+                        """.formatted(login))
+                .when().post("/auth/usuarios")
+                .then()
+                .statusCode(201)
+                .body("perfis[0]", equalTo("CLIENTE"))
+                .extract().path("usuarioId");
+        usuariosCriadosIds.add(usuarioId.longValue());
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"adm-via-rota-generica","senha":"senha-segura-123",
+                         "perfis":["ADM"]}
+                        """)
+                .when().post("/auth/usuarios")
+                .then()
+                .statusCode(400)
+                .body("type", equalTo("urn:templatify:problem:admin-route-required"))
+                .body("detail", equalTo(
+                        "Contas ADM devem ser criadas pela rota POST /auth/administradores."));
+
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"cliente-com-criadorid","senha":"senha-segura-123",
+                         "perfis":["CLIENTE"],"criadorId":1}
+                        """)
+                .when().post("/auth/usuarios")
+                .then()
+                .statusCode(400)
+                .body("type", equalTo("urn:templatify:problem:bad-request"));
     }
 
     @Test
@@ -118,6 +201,8 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
                 .statusCode(201)
                 .body("login", equalTo(login))
                 .body("perfis[0]", equalTo("CLIENTE"))
+                .body("$", not(hasKey("senha")))
+                .body("$", not(hasKey("criadorId")))
                 .extract().path("usuarioId");
         usuariosCriadosIds.add(usuarioId.longValue());
 
@@ -146,6 +231,22 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
                         """)
                 .when().post("/auth/usuarios")
                 .then().statusCode(403);
+    }
+
+    @Test
+    void cadastroClienteComSenhaCurtaInformaTamanhoMinimo() {
+        given()
+                .contentType("application/json")
+                .body("""
+                        {"login":"cliente-senha-curta","senha":"123456"}
+                        """)
+                .when().post("/auth/cadastro")
+                .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("type", equalTo("urn:templatify:problem:validation-error"))
+                .body("violations.field", hasItem("senha"))
+                .body("violations.message", hasItem("A senha deve ter no mínimo 8 caracteres e no máximo 72."));
     }
 
     @Test
@@ -198,11 +299,16 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
         given().when().get("/auth/solicitacoes-criador")
                 .then()
                 .statusCode(200)
-                .body("usuarioId", hasItem(usuarioId.intValue()))
-                .body("find { it.usuarioId == %d }.status".formatted(usuarioId.intValue()),
+                .body("conteudo.usuarioId", hasItem(usuarioId.intValue()))
+                .body("conteudo.find { it.usuarioId == %d }.status".formatted(usuarioId.intValue()),
                         equalTo("PENDENTE"))
-                .body("find { it.usuarioId == %d }".formatted(usuarioId.intValue()),
+                .body("conteudo.find { it.usuarioId == %d }".formatted(usuarioId.intValue()),
                         not(hasKey("senha")));
+
+        given().when().put("/auth/solicitacoes-criador/{usuarioId}/aprovar", usuarioId)
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("ATIVA"));
 
         given().when().put("/auth/solicitacoes-criador/{usuarioId}/aprovar", usuarioId)
                 .then()
@@ -222,38 +328,45 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
 
         given()
                 .header("Authorization", "Bearer " + tokenCriador)
-                .when().get("/precificacoes/opcoes")
+                .when().get("/precificacoes")
                 .then().statusCode(200);
     }
 
     @Test
-    void rotaDeOpcoesExigeAutenticacaoEPermiteCriadorSemExporAdministracao() {
+    void criadorPodeListarPrecificacoesMasNaoGerenciaLas() {
         usarToken(tokenParaCriador(1L));
 
-        given().when().get("/precificacoes/opcoes")
+        Number precificacaoId = given().when().get("/precificacoes")
                 .then()
                 .statusCode(200)
                 .body("[0]", hasKey("id"))
-                .body("[0]", not(hasKey("arquivoUrl")));
+                .extract().path("[0].id");
 
-        given().when().get("/precificacoes")
+        given().when().get("/precificacoes/{id}", precificacaoId)
                 .then()
                 .statusCode(403)
                 .contentType("application/problem+json")
-                .body("type", equalTo("urn:templatify:problem:forbidden"))
-                .body("status", equalTo(403));
+                .body("type", equalTo("urn:templatify:problem:forbidden"));
+
+        given().when().get("/precificacoes/opcoes")
+                .then()
+                .statusCode(403);
 
         given()
                 .contentType("application/json")
-                .body("""
-                        {"login":"nao-autorizado","senha":"senha-segura-123","perfis":["ADM"]}
-                        """)
-                .when().post("/auth/usuarios")
+                .body("{}")
+                .when().post("/precificacoes")
                 .then()
                 .statusCode(403)
                 .contentType("application/problem+json")
                 .body("type", equalTo("urn:templatify:problem:forbidden"))
                 .body("status", equalTo(403));
+
+        usarToken(tokenParaAdmin());
+        given().when().get("/precificacoes/{id}", precificacaoId)
+                .then().statusCode(200);
+        given().when().get("/precificacoes/opcoes")
+                .then().statusCode(404);
 
         removerTokenPadrao();
         given().when().get("/catalogo/templates")
@@ -263,7 +376,7 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
         given().when().get("/formatos")
                 .then().statusCode(200);
 
-        given().when().get("/precificacoes/opcoes")
+        given().when().get("/precificacoes")
                 .then()
                 .statusCode(401)
                 .contentType("application/problem+json")
@@ -316,7 +429,7 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
                 .then().statusCode(200);
         given().when().get("/templates-nuvem")
                 .then().statusCode(200)
-                .body("id", hasItem((int) templateId));
+                .body("conteudo.id", hasItem((int) templateId));
 
         Number createdAsCreatorResponse = given()
                 .contentType("application/json")
@@ -341,7 +454,7 @@ class AutenticacaoJwtResourceTest extends AuthenticatedQuarkusTest {
         usarToken(tokenParaCriador(criadorId + 1000000L));
         given().when().get("/templates-nuvem")
                 .then().statusCode(200)
-                .body("id", not(hasItem((int) templateId)));
+                .body("conteudo.id", not(hasItem((int) templateId)));
         given().when().get("/templates-nuvem/{id}", templateId)
                 .then().statusCode(404);
         given().when().delete("/templates-nuvem/{id}", templateId)

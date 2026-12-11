@@ -7,7 +7,9 @@ import java.util.List;
 import br.unitins.tp1.model.Template;
 import br.unitins.tp1.model.TemplateArquivo;
 import br.unitins.tp1.model.TemplateNuvem;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
+@Schema(name = "ModeloNoCatalogo", description = "Informações públicas de um modelo ativo exibido na vitrine.")
 public record TemplateBuscaDTO(
         Long id,
         String tipo,

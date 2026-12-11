@@ -2,6 +2,7 @@ package br.unitins.tp1.service;
 
 import java.util.List;
 
+import br.unitins.tp1.dto.PaginaResponseDTO;
 import br.unitins.tp1.dto.ImagemDTO;
 import br.unitins.tp1.dto.ImagemResponseDTO;
 import br.unitins.tp1.model.Imagem;
@@ -68,6 +69,27 @@ public class ImagemServiceImpl implements ImagemService {
             imagens = repository.findByTemplateAndCriador(idTemplate, accessService.criadorId());
         }
         return imagens.stream().map(ImagemResponseDTO::fromEntity).toList();
+    }
+
+    @Override
+    public PaginaResponseDTO<ImagemResponseDTO> findAllPaginado(
+            int pagina, int tamanho) {
+        return repository.findAllPaginado(
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(ImagemResponseDTO::fromEntity);
+    }
+
+    @Override
+    public PaginaResponseDTO<ImagemResponseDTO> findByTemplatePaginado(
+            Long idTemplate, int pagina, int tamanho) {
+        return repository.findByTemplatePaginado(
+                        idTemplate,
+                        accessService.ehAdmin() ? null : accessService.criadorId(),
+                        pagina,
+                        tamanho)
+                .mapear(ImagemResponseDTO::fromEntity);
     }
 
     private List<Imagem> imagensVisiveis() {

@@ -1,13 +1,16 @@
 package br.unitins.tp1.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
 @Entity
 public class Imagem extends DefaultEntity {
 
+    @Column(length = 500)
     private String url;
+    @Column(length = 500)
     private String descricao;
 
     @ManyToOne(optional = false)

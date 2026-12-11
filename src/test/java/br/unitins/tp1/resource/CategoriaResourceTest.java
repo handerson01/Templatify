@@ -1,10 +1,14 @@
 package br.unitins.tp1.resource;
 
+import java.net.URI;
+
 import br.unitins.tp1.dto.CategoriaDTO;
 import br.unitins.tp1.model.Categoria;
 import br.unitins.tp1.service.CategoriaService;
 import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriBuilder;
+import jakarta.ws.rs.core.UriInfo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +31,12 @@ class CategoriaResourceTest {
     @Mock
     SecurityIdentity identity;
 
+    @Mock
+    UriInfo uriInfo;
+
+    @Mock
+    UriBuilder uriBuilder;
+
     @InjectMocks
     CategoriaResource resource;
 
@@ -34,11 +44,17 @@ class CategoriaResourceTest {
     void criarRetornaCreatedComCategoriaCriada() {
         CategoriaDTO dto = new CategoriaDTO("Design", "Templates de design", true);
         Categoria categoria = new Categoria();
+        categoria.setId(7L);
+        URI location = URI.create("http://localhost/categorias/7");
         when(service.salvar(dto)).thenReturn(categoria);
+        when(uriInfo.getAbsolutePathBuilder()).thenReturn(uriBuilder);
+        when(uriBuilder.path("7")).thenReturn(uriBuilder);
+        when(uriBuilder.build()).thenReturn(location);
 
         Response response = resource.criar(dto);
 
         assertEquals(Response.Status.CREATED.getStatusCode(), response.getStatus());
+        assertEquals(location, response.getLocation());
         assertSame(categoria, response.getEntity());
         verify(service).salvar(dto);
     }

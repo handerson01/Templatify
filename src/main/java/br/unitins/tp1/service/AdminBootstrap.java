@@ -23,17 +23,41 @@ public class AdminBootstrap {
     @ConfigProperty(name = "templatify.bootstrap-admin.password")
     Optional<String> senha;
 
+    @Inject
+    @ConfigProperty(name = "templatify.bootstrap-admin.enabled", defaultValue = "false")
+    boolean enabled;
+
+    @Inject
+    @ConfigProperty(name = "templatify.bootstrap-admin.required", defaultValue = "false")
+    boolean required;
+
+    @Inject
+    @ConfigProperty(name = "templatify.bootstrap-admin.minimum-password-length", defaultValue = "8")
+    int tamanhoMinimoSenha;
+
     @Transactional
     void onStart(@Observes StartupEvent event) {
-        String configuredLogin = login.orElse("");
-        String configuredPassword = senha.orElse("");
-        if (configuredLogin.isBlank() && configuredPassword.isBlank()) {
+        if (!enabled) {
             return;
         }
-        if (configuredLogin.isBlank() || configuredPassword.length() < 8) {
-            throw new IllegalStateException(
-                    "Configure BOOTSTRAP_ADMIN_LOGIN e BOOTSTRAP_ADMIN_PASSWORD (mínimo 8 caracteres).");
+
+        String configuredLogin = login.orElse("").trim();
+        String configuredPassword = senha.orElse("");
+        validarCredenciais(configuredLogin, configuredPassword, required, tamanhoMinimoSenha);
+        if (configuredLogin.isBlank()) {
+            return;
         }
         usuarioService.criarAdminInicial(configuredLogin, configuredPassword);
+    }
+
+    static void validarCredenciais(String login, String senha, boolean required, int tamanhoMinimoSenha) {
+        if (!required && login.isBlank() && senha.isBlank()) {
+            return;
+        }
+        if (login.isBlank() || senha.isBlank() || senha.length() < tamanhoMinimoSenha) {
+            throw new IllegalStateException(
+                    "Configure BOOTSTRAP_ADMIN_LOGIN e BOOTSTRAP_ADMIN_PASSWORD (mínimo %d caracteres)."
+                            .formatted(tamanhoMinimoSenha));
+        }
     }
 }

@@ -48,7 +48,7 @@ class TemplateNuvemAtivoTest extends AuthenticatedQuarkusTest {
     }
 
     @Test
-    void omittedAtivoPreservesExistingValueWhenUpdating() {
+    void putRequiresAtivoAndReplacesTheExistingValue() {
         String response = given()
                 .contentType("application/json")
                 .body(templateJson(false))
@@ -64,8 +64,17 @@ class TemplateNuvemAtivoTest extends AuthenticatedQuarkusTest {
                 .body(templateJson(null))
                 .when().put("/templates-nuvem/" + createdTemplateId)
                 .then()
+                .statusCode(400)
+                .contentType("application/problem+json")
+                .body("type", is("urn:templatify:problem:bad-request"));
+
+        given()
+                .contentType("application/json")
+                .body(templateJson(true))
+                .when().put("/templates-nuvem/" + createdTemplateId)
+                .then()
                 .statusCode(200)
-                .body("ativo", is(false));
+                .body("ativo", is(true));
     }
 
     private String templateJson(Boolean ativo) {

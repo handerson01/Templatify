@@ -1,7 +1,12 @@
 package br.unitins.tp1.dto;
 
-import br.unitins.tp1.model.TemplateArquivo;
+import java.math.BigDecimal;
 
+import br.unitins.tp1.model.TemplateArquivo;
+import br.unitins.tp1.util.TamanhoArquivoUtil;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
+
+@Schema(name = "ModeloDeArquivo", description = "Representação de um modelo disponibilizado como arquivo.")
 public record TemplateArquivoResponseDTO(
     long id,
     String nome,
@@ -13,9 +18,11 @@ public record TemplateArquivoResponseDTO(
     Boolean ativo,
     String arquivoUrl,
     Long tamanhoBytes,
+    BigDecimal tamanhoMb,
     String checksum
 ) {
     public static TemplateArquivoResponseDTO fromEntity(TemplateArquivo entity) {
+        Long tamanhoBytes = entity.getTamanhoBytes();
         return new TemplateArquivoResponseDTO(
             entity.getId(),
             entity.getNome(),
@@ -26,7 +33,8 @@ public record TemplateArquivoResponseDTO(
             entity.getAutor().getId(),
             entity.getAtivo(),
             entity.getArquivoUrl(),
-            entity.getTamanhoBytes(),
+            tamanhoBytes,
+            TamanhoArquivoUtil.paraMegabytes(tamanhoBytes),
             entity.getChecksum()
         );
     }

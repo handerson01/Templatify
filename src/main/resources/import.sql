@@ -1,3 +1,15 @@
+BEGIN;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM categoria) OR EXISTS (SELECT 1 FROM criador)
+       OR EXISTS (SELECT 1 FROM formato) OR EXISTS (SELECT 1 FROM precificacao)
+       OR EXISTS (SELECT 1 FROM template) OR EXISTS (SELECT 1 FROM imagem) THEN
+        RAISE EXCEPTION 'Os dados de exemplo exigem um catalogo vazio';
+    END IF;
+END
+$$;
+
 INSERT INTO categoria (id, nome, descricao, ativa) VALUES
 (1, 'Social Media', 'Templates para redes sociais', true),
 (2, 'Currículo', 'Templates de currículos', true),
@@ -44,3 +56,5 @@ SELECT setval(pg_get_serial_sequence('formato', 'id'), (SELECT MAX(id) FROM form
 SELECT setval(pg_get_serial_sequence('precificacao', 'id'), (SELECT MAX(id) FROM precificacao), true);
 SELECT setval(pg_get_serial_sequence('template', 'id'), (SELECT MAX(id) FROM template), true);
 SELECT setval(pg_get_serial_sequence('imagem', 'id'), (SELECT MAX(id) FROM imagem), true);
+
+COMMIT;
