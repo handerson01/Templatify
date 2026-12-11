@@ -21,7 +21,7 @@ BEGIN
             ('template', 'id_categoria'), ('template', 'id_autor'), ('template', 'id_formato'),
             ('template', 'id_precificacao'),
             ('templatearquivo', 'id'), ('templatearquivo', 'arquivourl'),
-            ('templatearquivo', 'tamanhobytes'), ('templatearquivo', 'checksum'),
+            ('templatearquivo', 'tamanhobytes'),
             ('templatenuvem', 'id'), ('templatenuvem', 'urlacesso'),
             ('templatenuvem', 'plataforma'), ('templatenuvem', 'requercontapaga'),
             ('imagem', 'id'), ('imagem', 'url'), ('imagem', 'descricao'), ('imagem', 'id_template'),

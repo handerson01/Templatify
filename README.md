@@ -81,7 +81,7 @@ Os resources usam `org.jboss.logging.Logger` e os níveis abaixo:
 - erros inesperados continuam sendo registrados em nível `ERROR` pelo mapper global.
 
 Os logs não registram senhas, JWTs, tokens de recuperação, CPF, e-mail, telefone,
-URLs de entrega, checksums ou corpos completos de requisição/resposta. Em `dev`,
+URLs de entrega ou corpos completos de requisição/resposta. Em `dev`,
 a categoria `br.unitins.tp1.resource` fica em `DEBUG`; em outros perfis, fica em
 `INFO`.
 
@@ -556,7 +556,7 @@ Os endpoints de vitrine retornam apenas templates ativos:
 As respostas identificam o tipo como `TEMPLATE`, `NUVEM` ou `ARQUIVO` e incluem
 preço, moeda, informações promocionais e imagens. O detalhe também inclui os
 dados específicos da plataforma de nuvem ou o tamanho do arquivo. URLs de
-acesso/download e checksum não são expostos nesses endpoints.
+acesso/download não são expostas nesses endpoints.
 
 Nas respostas de gestão de templates de arquivo e nos detalhes do catálogo,
 `tamanhoBytes` mantém o tamanho exato; `tamanhoMb` é calculado para exibição em
@@ -564,12 +564,11 @@ megabytes decimais (1 MB = 1.000.000 bytes), arredondado para duas casas decimai
 
 O tamanho aceito para templates de arquivo é configurado por
 `TEMPLATIFY_MAX_TEMPLATE_FILE_SIZE_BYTES`, com padrão de 209.715.200 bytes
-(200 MiB). Um valor acima do limite retorna `413 Payload Too Large`. Quando
-informado, `checksum` precisa conter o SHA-256 hexadecimal completo, com 64
-caracteres. O corpo JSON da API também é limitado a 1 MiB.
+(200 MiB). Um valor acima do limite retorna `413 Payload Too Large`. O corpo JSON
+da API também é limitado a 1 MiB.
 
 No modelo atual, o template em si é hospedado externamente: a API recebe a URL,
-o tamanho e o checksum declarados, e não armazena o binário no PostgreSQL. O
+o tamanho declarado, e não armazena o binário no PostgreSQL. O
 limite de 200 MiB protege o cadastro desses metadados, mas o armazenamento deve
 medir novamente o arquivo real durante o upload. Uma futura rota multipart deve
 usar streaming, calcular o checksum no servidor e enviar o arquivo a um
@@ -581,6 +580,9 @@ O PostgreSQL continua sendo o banco usado pela aplicação. O Flyway aplica as
 migrações em `src/main/resources/db/flyway` ao iniciar; o Hibernate apenas valida
 o esquema. A aplicação não executa mais `import.sql` automaticamente.
 Nunca edite uma migração já aplicada: crie uma nova versão.
+
+A V4 remove a coluna `templatearquivo.checksum` e seus valores existentes.
+Faça backup antes de atualizar um banco que contenha esses dados.
 
 O índice de CPF da V1 segue a regra do banco legado: exige unicidade apenas
 quando o CPF não é nulo nem vazio. As validações da API continuam em vigor.
@@ -623,8 +625,8 @@ $env:DB_URL = "jdbc:postgresql://localhost:5432/templatify_teste_backup"
 .\mvnw.cmd quarkus:dev "-Dquarkus.flyway.baseline-on-migrate=true" "-Dquarkus.flyway.baseline-version=1"
 ```
 
-Esse comando escreve no banco escolhido: registra o baseline e aplica a V2, que
-amplia limites de texto e torna `template.ativo` obrigatório. Confira o histórico
+Esse comando escreve no banco escolhido: registra o baseline e aplica as
+migrações posteriores. Confira o histórico
 em `flyway_schema_history`, os dados e os fluxos da aplicação. Depois, pare a
 aplicação e inicie normalmente **sem** os parâmetros de baseline. Planeje a
 aplicação no banco original somente depois que os testes na cópia forem aprovados,

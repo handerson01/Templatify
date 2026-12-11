@@ -2,7 +2,8 @@ package br.unitins.tp1;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
 import org.junit.jupiter.api.AfterEach;
@@ -30,12 +31,13 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
     void aceitaArquivoNoLimiteMaximoConfigurado() {
         Number id = given()
                 .contentType("application/json")
-                .body(jsonTemplate(209_715_200L, "a".repeat(64)))
+                .body(jsonTemplate(209_715_200L))
                 .when().post("/templates-arquivo")
                 .then()
                 .statusCode(201)
                 .body("id", notNullValue())
                 .body("tamanhoBytes", equalTo(209_715_200))
+                .body("$", not(hasKey("checksum")))
                 .extract().path("id");
         templateCriadoId = id.longValue();
     }
@@ -44,7 +46,7 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
     void rejeitaArquivoAcimaDoLimiteConfigurado() {
         given()
                 .contentType("application/json")
-                .body(jsonTemplate(209_715_201L, "b".repeat(64)))
+                .body(jsonTemplate(209_715_201L))
                 .when().post("/templates-arquivo")
                 .then()
                 .statusCode(413)
@@ -54,22 +56,10 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
     }
 
     @Test
-    void rejeitaChecksumQueNaoEhSha256Hexadecimal() {
-        given()
-                .contentType("application/json")
-                .body(jsonTemplate(1024L, "checksum-invalido"))
-                .when().post("/templates-arquivo")
-                .then()
-                .statusCode(400)
-                .contentType("application/problem+json")
-                .body("violations.field", hasItem("checksum"));
-    }
-
-    @Test
     void putDeModeloDeArquivoExigeRepresentacaoCompletaDoEstado() {
         Number novoId = given()
                 .contentType("application/json")
-                .body(jsonTemplate(1024L, "c".repeat(64), true))
+                .body(jsonTemplate(1024L, true))
                 .when().post("/templates-arquivo")
                 .then().statusCode(201)
                 .extract().path("id");
@@ -77,7 +67,7 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
 
         given()
                 .contentType("application/json")
-                .body(jsonTemplate(1024L, "c".repeat(64), null))
+                .body(jsonTemplate(1024L, null))
                 .when().put("/templates-arquivo/{id}", templateCriadoId)
                 .then()
                 .statusCode(400)
@@ -85,18 +75,18 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
 
         given()
                 .contentType("application/json")
-                .body(jsonTemplate(1024L, "c".repeat(64), false))
+                .body(jsonTemplate(1024L, false))
                 .when().put("/templates-arquivo/{id}", templateCriadoId)
                 .then()
                 .statusCode(200)
                 .body("ativo", equalTo(false));
     }
 
-    private String jsonTemplate(long tamanhoBytes, String checksum) {
-        return jsonTemplate(tamanhoBytes, checksum, true);
+    private String jsonTemplate(long tamanhoBytes) {
+        return jsonTemplate(tamanhoBytes, true);
     }
 
-    private String jsonTemplate(long tamanhoBytes, String checksum, Boolean ativo) {
+    private String jsonTemplate(long tamanhoBytes, Boolean ativo) {
         String ativoField = ativo == null ? "" : "\"ativo\": " + ativo + ",";
         return """
                 {
@@ -108,14 +98,12 @@ class TemplateArquivoLimiteTest extends AuthenticatedQuarkusTest {
                   "idPrecificacao": %d,
                   %s
                   "arquivoUrl": "https://example.com/template.zip",
-                  "tamanhoBytes": %d,
-                  "checksum": "%s"
+                  "tamanhoBytes": %d
                 }
                 """.formatted(
                         TemplateCatalogTestData.formatoId("Canva"),
                         TemplateCatalogTestData.precificacaoId("29.90"),
                         ativoField,
-                        tamanhoBytes,
-                        checksum);
+                        tamanhoBytes);
     }
 }

@@ -9,6 +9,7 @@ import br.unitins.tp1.dto.PaginacaoQueryDTO;
 import br.unitins.tp1.dto.TemplateArquivoDTO;
 import br.unitins.tp1.dto.TemplateArquivoResponseDTO;
 import br.unitins.tp1.service.TemplateArquivoService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriBuilder;
 import jakarta.ws.rs.core.UriInfo;
@@ -19,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -43,7 +45,7 @@ class TemplateArquivoResourceTest {
         TemplateArquivoResponseDTO template = new TemplateArquivoResponseDTO(
                 7L, "Template", "Descrição", 1L, 2L, 3L, 4L,
                 true, "https://example.com/template.zip", 1_024_000L,
-                new BigDecimal("1.02"), "checksum");
+                new BigDecimal("1.02"));
         List<TemplateArquivoResponseDTO> templates = List.of(template);
         PaginaResponseDTO<TemplateArquivoResponseDTO> pagina =
                 PaginaResponseDTO.de(templates, 0, 20, templates.size());
@@ -73,7 +75,7 @@ class TemplateArquivoResourceTest {
         TemplateArquivoResponseDTO template = new TemplateArquivoResponseDTO(
                 7L, "Template", "Descrição", 1L, 2L, 3L, 4L,
                 true, "https://example.com/template.zip", 1_024_000L,
-                new BigDecimal("1.02"), "checksum");
+                new BigDecimal("1.02"));
         URI location = URI.create("http://localhost/templates-arquivo/7");
         when(service.create(dto)).thenReturn(template);
         when(service.update(7L, dto)).thenReturn(template);
@@ -91,6 +93,16 @@ class TemplateArquivoResourceTest {
         assertSame(template, updateResponse.getEntity());
         verify(service).create(dto);
         verify(service).update(7L, dto);
+    }
+
+    @Test
+    void respostaNaoIncluiChecksum() {
+        TemplateArquivoResponseDTO template = new TemplateArquivoResponseDTO(
+                7L, "Template", "Descrição", 1L, 2L, 3L, 4L,
+                true, "https://example.com/template.zip", 1_024_000L,
+                new BigDecimal("1.02"));
+
+        assertFalse(new ObjectMapper().valueToTree(template).has("checksum"));
     }
 
     @Test

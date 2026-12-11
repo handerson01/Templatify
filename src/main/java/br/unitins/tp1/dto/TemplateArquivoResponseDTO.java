@@ -18,8 +18,7 @@ public record TemplateArquivoResponseDTO(
     Boolean ativo,
     String arquivoUrl,
     Long tamanhoBytes,
-    BigDecimal tamanhoMb,
-    String checksum
+    BigDecimal tamanhoMb
 ) {
     public static TemplateArquivoResponseDTO fromEntity(TemplateArquivo entity) {
         Long tamanhoBytes = entity.getTamanhoBytes();
@@ -34,8 +33,7 @@ public record TemplateArquivoResponseDTO(
             entity.getAtivo(),
             entity.getArquivoUrl(),
             tamanhoBytes,
-            TamanhoArquivoUtil.paraMegabytes(tamanhoBytes),
-            entity.getChecksum()
+            TamanhoArquivoUtil.paraMegabytes(tamanhoBytes)
         );
     }
 }

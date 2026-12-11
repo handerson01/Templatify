@@ -36,10 +36,10 @@ INSERT INTO template (id, nome, descricao, ativo, id_categoria, id_autor, id_for
 (3, 'Template Apresentação', 'Apresentação profissional para empresas', true, 3, 3, 3, 3),
 (4, 'Template Social na Nuvem', 'Template compartilhado pela nuvem', true, 1, 1, 1, 1);
 
-INSERT INTO templatearquivo (id, arquivourl, tamanhobytes, checksum) VALUES
-(1, 'https://templatify.com/files/instagram.zip', 1024000, 'hash123'),
-(2, 'https://templatify.com/files/curriculo.docx', 512000, 'hash456'),
-(3, 'https://templatify.com/files/apresentacao.pptx', 2048000, 'hash789');
+INSERT INTO templatearquivo (id, arquivourl, tamanhobytes) VALUES
+(1, 'https://templatify.com/files/instagram.zip', 1024000),
+(2, 'https://templatify.com/files/curriculo.docx', 512000),
+(3, 'https://templatify.com/files/apresentacao.pptx', 2048000);
 
 INSERT INTO templatenuvem (id, urlacesso, plataforma, requercontapaga) VALUES
 (4, 'https://templatify.com/cloud/social', 'Canva', false);

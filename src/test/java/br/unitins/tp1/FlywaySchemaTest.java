@@ -150,6 +150,22 @@ class FlywaySchemaTest {
         }
     }
 
+    @Test
+    void migracaoV4RemoveChecksumDoArquivo() throws SQLException {
+        try (Connection connection = dataSource.getConnection();
+                Statement statement = connection.createStatement();
+                ResultSet resultSet = statement.executeQuery("""
+                        SELECT count(*)
+                        FROM information_schema.columns
+                        WHERE table_schema = current_schema()
+                          AND table_name = 'templatearquivo'
+                          AND column_name = 'checksum'
+                        """)) {
+            assertTrue(resultSet.next());
+            assertEquals(0, resultSet.getInt(1));
+        }
+    }
+
     private long inserirId(Connection connection, String sql) throws SQLException {
         try (Statement statement = connection.createStatement();
                 ResultSet rs = statement.executeQuery(sql)) {

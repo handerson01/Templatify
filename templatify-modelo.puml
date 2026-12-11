@@ -74,7 +74,6 @@ package "Catalogo de templates" {
     class TemplateArquivo {
         - arquivoUrl: String
         - tamanhoBytes: Long
-        - checksum: String
     }
 
     class TemplateNuvem {

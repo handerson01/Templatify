@@ -186,7 +186,6 @@ public class TemplateArquivoServiceImpl implements TemplateArquivoService {
         entity.setAtivo(dto.ativo() != null ? dto.ativo() : true);
         entity.setArquivoUrl(dto.arquivoUrl());
         entity.setTamanhoBytes(dto.tamanhoBytes());
-        entity.setChecksum(dto.checksum());
         entity.setCategoria(categoria);
         entity.setAutor(autor);
     }

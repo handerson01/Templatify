@@ -2,7 +2,6 @@ package br.unitins.tp1.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -47,13 +46,6 @@ public record TemplateArquivoDTO(
     @Schema(description = "Tamanho declarado do arquivo, em bytes.", example = "2097152")
     @NotNull(message = "O tamanho do arquivo deve ser informado.")
     @Positive(message = "Tamanho de arquivo inválido.")
-    Long tamanhoBytes,
-
-    @Schema(description = "Hash SHA-256 hexadecimal do arquivo, com 64 caracteres.")
-    @Size(max = 64, message = "O checksum SHA-256 deve ter 64 caracteres.")
-    @Pattern(
-        regexp = "(?i)^[0-9a-f]{64}$",
-        message = "O checksum deve ser um SHA-256 hexadecimal de 64 caracteres.")
-    String checksum
+    Long tamanhoBytes
 ) {
 }
