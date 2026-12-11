@@ -12,6 +12,7 @@ public record TemplateNuvemDTO(
         @NotBlank @Size(min = 2, max = 100) String nome,
         @Size(max = 1000) String descricao,
         @NotNull @Positive Long idCategoria,
+        @Schema(description = "ID do criador, obrigatório para o administrador. Criadores podem omitir este campo; se informado, é ignorado e o autor é definido pelo token.")
         Long idAutor,
         @NotNull @Positive Long idFormato,
         @NotNull @Positive Long idPrecificacao,

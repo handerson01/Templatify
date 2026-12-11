@@ -32,7 +32,7 @@ public record TemplateArquivoDTO(
     @Positive(message = "ID de precificação inválido.")
     Long idPrecificacao,
 
-    @Schema(description = "Identificador do criador. Obrigatório para o administrador; para criadores, é definido pelo token.")
+    @Schema(description = "ID do criador, obrigatório para o administrador. Criadores podem omitir este campo; se informado, é ignorado e o autor é definido pelo token.")
     Long idAutor,
 
     @Schema(description = "Indica se o modelo está ativo.")

@@ -275,9 +275,10 @@ endpoint recebe somente `login` e `senha`, atribui o perfil `ADM` no servidor e
 não aceita `criadorId`. A rota genérica `POST /auth/usuarios` continua disponível
 para que um ADM crie contas `CLIENTE` ou `CRIADOR`; ela rejeita `ADM` e informa
 qual rota usar. Ao criar perfil `CRIADOR`, envie `criadorId`; esse campo não é
-válido para outros perfis. O `idAutor` enviado na criação ou alteração de
-templates é ignorado por usuários `CRIADOR`: o servidor usa o criador vinculado
-à conta autenticada.
+válido para outros perfis. Na criação ou alteração de templates de arquivo e
+de nuvem, o `ADM` deve informar em `idAutor` o ID do criador. O `CRIADOR` pode
+omitir esse campo: o servidor usa o criador vinculado à conta autenticada e
+ignora qualquer `idAutor` enviado.
 
 Exemplo de criação de outra conta administradora:
 
