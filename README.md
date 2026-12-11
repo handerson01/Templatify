@@ -579,9 +579,13 @@ armazenamento externo/CDN; não deve carregar o conteúdo completo em memória.
 
 O PostgreSQL continua sendo o banco usado pela aplicação. O Flyway aplica as
 migrações em `src/main/resources/db/flyway` ao iniciar; o Hibernate apenas valida
+<<<<<<< HEAD
 o esquema. No perfil `dev`, a aplicação carrega `import.sql` automaticamente
 quando o catálogo está vazio. Em produção e nos testes, o carregamento não é
 automático.
+=======
+o esquema. A aplicação não executa mais `import.sql` automaticamente.
+>>>>>>> b5d8d23b319a3a25a8cf12ad1ca5f61d18974224
 Nunca edite uma migração já aplicada: crie uma nova versão.
 
 A V4 remove a coluna `templatearquivo.checksum` e seus valores existentes.
@@ -596,6 +600,7 @@ para `jdbc:postgresql://localhost:5432/topicos1db`. Para testes, use
 
 **Banco novo:** crie um banco PostgreSQL vazio e configure `DB_URL` para ele antes
 de iniciar a aplicação. O Flyway cria o esquema e o bootstrap carrega localidades.
+<<<<<<< HEAD
 Ao iniciar com `.\mvnw.cmd quarkus:dev`, os exemplos de catálogo também são
 carregados. Se qualquer tabela de catálogo já contiver dados, a importação é
 ignorada para preservar os registros existentes; a aplicação informa isso no log.
@@ -604,6 +609,12 @@ seção **Primeiro administrador**. Use um banco dedicado ao desenvolvimento.
 
 Para adicionar exemplos manualmente a um banco vazio dedicado a testes, após a
 criação do esquema, execute no PowerShell a partir da raiz:
+=======
+Nenhum template de exemplo é inserido automaticamente em qualquer ambiente.
+
+Para adicionar exemplos **somente a um banco novo e dedicado a desenvolvimento ou
+testes**, após a criação do esquema, execute no PowerShell a partir da raiz:
+>>>>>>> b5d8d23b319a3a25a8cf12ad1ca5f61d18974224
 
 ```powershell
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -h localhost -p 5432 `
